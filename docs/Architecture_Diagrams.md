@@ -95,7 +95,7 @@ sequenceDiagram
   API->>DB: Persist result and scoring rule version
   API-->>UI: 201 succeeded analysis
   UI-->>User: Score, deductions and recommended changes
-  Note over API,DB: On timeout, mark failed; explicit retry is available
+  Note over API,DB: On timeout, mark the analysis as failed and allow explicit retry
 ```
 
 ## 5. Job matching and confirmation
