@@ -1,8 +1,8 @@
 # CareerMatch AI — Software Requirements Specification
-Version 0.1 | Draft | 3 December 2026
+Version 0.2 | Draft | 19 December 2026
 
 ## 1. Purpose and scope
-CareerMatch AI helps individual job seekers analyze CV compatibility, match job descriptions, discover undocumented qualifications, tailor CVs and track applications. Recruiter tools, learning recommendations, interview coaching and application analytics are deferred. The first release prioritizes parsing and matching; the MVP includes all seven modules below.
+CareerMatch AI helps individual job seekers analyze CV compatibility, match job descriptions, discover undocumented qualifications, tailor CVs and track applications. The first release prioritizes parsing and matching and retains FR-00 through FR-06 as its MVP. The expansion (FR-07 through FR-11) adds job discovery, application writing, follow-ups, MCP access and application intelligence. Recruiter tools, learning recommendations, interview coaching and automatic submission remain out of scope.
 
 ## 2. Functional requirements and acceptance criteria
 Acceptance criteria are observable conditions that must be satisfied for a feature to be accepted. They provide a basis for automated tests. Requirement IDs are stable identifiers.
@@ -50,7 +50,7 @@ Acceptance criteria are observable conditions that must be satisfied for a featu
 | FR-02.07 | Exact matching | Normalized equivalent keywords can match. |
 | FR-02.08 | Semantic matching | Related experience can be matched with supporting evidence. |
 | FR-02.09 | Gap analysis | Partial, absent and uncertain evidence is distinguished from confirmed gaps. |
-| FR-02.10 | Evidence | Every positive match links to supporting CV text. |
+| FR-02.10 | Evidence | Every positive match links to supporting CV text or a confirmed candidate fact, with provenance. |
 | FR-02.11 | Compatibility score | Score is 0–100; mandatory gaps remain visible independently. |
 | FR-02.12 | Recommendations | Gaps generate actionable suggestions; updated profiles can be reanalyzed. |
 
@@ -121,6 +121,58 @@ Match statuses: matched, partially matched, not evidenced, needs confirmation, c
 | FR-06.08 | Scores | Analyses reference the exact version and scoring rules. |
 | FR-06.09 | Submitted snapshots | Submitted CV versions cannot be silently modified. |
 
+### FR-07 — Job discovery and aggregation (post-MVP)
+**User story:** As a job seeker, I want relevant jobs from multiple sources in one place.
+
+| ID | Requirement | Acceptance criterion |
+|---|---|---|
+| FR-07.01 | Preferences | User can save target roles, locations, remote preference, language and salary expectations. Unknown salary/language is explicitly labeled. |
+| FR-07.02 | Provider adapters | Each enabled, authorized provider returns normalized listings with source, external ID, URL, retrieved time and known posting date. Adzuna, OpenWeb Ninja and Agentur für Arbeit are candidates, subject to access and terms verification. |
+| FR-07.03 | Search and filters | User can search and filter normalized jobs by selected preferences; missing metadata never becomes an invented value. |
+| FR-07.04 | Deduplication | Repeated provider IDs do not create duplicate listings; likely cross-source duplicates are grouped with original links preserved and can be ungrouped. |
+| FR-07.05 | Ranking | User can select a CV and analyze saved listings using FR-02; results show fit score, mandatory gaps and evidence. Unanalyzed results are labeled rather than assigned a fabricated score. |
+| FR-07.06 | Provider failure | If one source times out or is rate limited, successful sources remain visible and failures/staleness are labeled. |
+| FR-07.07 | Save or import | User can explicitly save an external listing as an immutable job revision. Manual job-description import works independently of provider availability. |
+| FR-07.08 | Source policy | Only authorized APIs or permitted ingestion methods are used; no unauthorized LinkedIn/Indeed scraping or bypassing access controls. |
+
+### FR-08 — Application writing assistant (post-MVP)
+| ID | Requirement | Acceptance criterion |
+|---|---|---|
+| FR-08.01 | Draft types | User can create cover letters, recruiter outreach, application summaries/headlines and screening-question answers for a saved job. |
+| FR-08.02 | Evidence | Each candidate claim links to confirmed facts or CV evidence; missing information prompts clarification instead of invented numbers or experience. |
+| FR-08.03 | Tone and length | User can set language, tone and length, edit drafts and regenerate without overwriting earlier versions. |
+| FR-08.04 | Review | Drafts are clearly labeled until approved; approved content can be copied/exported. No message is sent or application submitted automatically. |
+| FR-08.05 | Version link | Approved drafts retain job revision, CV version, fact snapshot and generation metadata. |
+
+### FR-09 — Follow-ups and reminders (post-MVP)
+| ID | Requirement | Acceptance criterion |
+|---|---|---|
+| FR-09.01 | Scheduling | User can create, edit, snooze or cancel a reminder linked to an application; local time is displayed correctly from UTC. |
+| FR-09.02 | Due list | Due/overdue reminders surface in the dashboard and are not duplicated by refresh or retries. |
+| FR-09.03 | Follow-up draft | User can generate an evidence-based follow-up message using stored application history and edit it. |
+| FR-09.04 | Completion | User can mark reminders done; terminal application states cancel future pending reminders atomically. |
+| FR-09.05 | Delivery scope | Initial reminders are in-app; optional external notifications require opt-in and separate delivery/retry design. |
+
+### FR-10 — MCP integration (post-MVP)
+| ID | Requirement | Acceptance criterion |
+|---|---|---|
+| FR-10.01 | Authorized tools | An authenticated compatible MCP client can list permitted tools and read/search only its user's data through the same domain services and authorization as the web API. |
+| FR-10.02 | Read-only access | Tools can list saved jobs, retrieve analyses, retrieve selected profile evidence, list due follow-ups and retrieve analytics when enabled. |
+| FR-10.03 | Draft operations | Tools can request analysis or drafts with bounded execution, explicit scope and idempotency; output remains unapproved. |
+| FR-10.04 | Confirmed mutations | Application status changes, saves and other user-visible mutations require explicit user confirmation bound to actor, action and exact payload; replay or expiry is rejected. |
+| FR-10.05 | Safety | Untrusted listings and model outputs cannot elevate permissions, approve their own writes, disclose credentials or trigger external submissions. Tool calls are audited without raw confidential content. |
+| FR-10.06 | Interoperability | At least one configured MCP client is tested end to end; disabled or unauthorized tools are unavailable and failures return actionable errors. |
+
+### FR-11 — Application analytics and listing quality signals (post-MVP)
+| ID | Requirement | Acceptance criterion |
+|---|---|---|
+| FR-11.01 | Funnel | Dashboard counts distinct applications reaching applied, screening/interviewing, offer and closed outcomes within a defined cohort; zero denominators display unavailable. |
+| FR-11.02 | Trends | User can filter by date range, role, source and status; response rate and interview conversion use documented denominators. |
+| FR-11.03 | CV comparison | User can compare response/interview rates by submitted CV version; sample sizes are displayed and no causal or statistical claims are made without evidence. |
+| FR-11.04 | Listing signals | Show sourced observations such as repeated posting, likely duplicate, expired link or user-reported nonresponse with timestamp and reason. Never present these as proof a job is fake. |
+| FR-11.05 | User controls | User can hide, snooze or unblock a listing/company; preferences are private, reversible and applied to discovery results. |
+| FR-11.06 | Next actions | Dashboard shows upcoming follow-ups, missing evidence and applications awaiting action; actions remain under user control. |
+
 ## 3. Scoring requirements
 Two independent scores; neither represents an employer's actual ATS ranking. Proposed ATS weights: parseability 35%, formatting 25%, section completeness 20%, content quality 20%. Proposed job match weights: mandatory technical skills 35%, relevant experience 25%, semantic responsibility alignment 20%, preferred qualifications 10%, seniority 5%, education/certifications 5%. Backend calculates weighted scores deterministically from validated inputs; normalize applicable weights, prevent double counting, flag mandatory gaps independently. Weights require evaluation before release.
 
@@ -143,8 +195,17 @@ Two independent scores; neither represents an employer's actual ATS ranking. Pro
 | NFR-14 | Accessibility | Responsive and keyboard-accessible interface. |
 | NFR-15 | Data protection | Data export, retention and deletion controls; GDPR compliance assessment pending. |
 
+Additional requirements for expansion:
+
+| ID | Category | Proposed requirement |
+|---|---|---|
+| NFR-16 | Integration resilience | Bound provider timeouts, respect rate limits, expose partial results and preserve source provenance. |
+| NFR-17 | MCP authorization | Least-privilege scopes, per-call ownership validation, revocation and explicit confirmations for mutations. |
+| NFR-18 | External data | Validate allowed sources, sanitize imported content, prevent arbitrary URL fetches and respect provider terms/retention. |
+| NFR-19 | Analytics integrity | Version metric definitions; use application events and submitted CV snapshots, not model estimates. |
+
 ## 5. AI evaluation
-Create a labeled CV/job dataset. Measure extraction accuracy, requirement classification, matching precision/recall, unsupported claims, evidence accuracy, schema compliance, latency and cost. Acceptance thresholds remain TBD; no measured results yet.
+Create a labeled CV/job dataset. Measure extraction accuracy, requirement classification, matching precision/recall, unsupported claims, evidence accuracy, schema compliance, latency and cost. Acceptance thresholds are provisional in AI_Evaluation.md; no measured results yet. Expansion adds duplicate detection, writing claim integrity, MCP authorization and analytics correctness testing.
 
 ## 6. Open product decisions
-Proposed defaults, not approved: multi-user SaaS; pasted job descriptions; user approval of tailoring; one ATS-friendly template; English first; OpenAI initially behind a provider abstraction; reject scanned CVs with explanation rather than OCR. File size, retention, performance load, scoring thresholds and deployment details remain open.
+Proposed defaults, not approved: multi-user SaaS; pasted job descriptions; user approval of tailoring; one ATS-friendly template; English first; OpenAI initially behind a provider abstraction; reject scanned CVs with explanation rather than OCR. File size, retention, performance load, scoring thresholds and deployment details remain open. Provider access, MCP transport/auth details, listing freshness rules, confirmation UX and notification channels require design review before implementation.

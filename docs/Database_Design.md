@@ -1,6 +1,6 @@
 # CareerMatch AI — Database design
 
-Version 0.1 | Logical schema proposal
+Version 0.2 | Logical schema proposal | 19 December 2026
 
 ## 1. Principles
 
@@ -80,3 +80,42 @@ Use PostgreSQL integration tests (not only SQLite) for constraints, ownership an
 ## 7. Open decisions
 
 Storage provider, retention interval, full-text-search need, production database host and pricing remain provisional. Add vectors only after evaluating whether retrieval quality requires them.
+
+## 8. Expansion schema (post-MVP; separate migrations)
+
+All tables below follow the existing owner and UTC timestamp conventions. Provider data is kept owner-scoped initially to avoid cross-tenant leakage. No new tables are required in Sprint 1.
+
+| Table | Important fields and constraints |
+|---|---|
+| search_preference | owner_id, name, filters JSONB (roles, locations, remote, language, salary), enabled. |
+| discovery_listing | owner_id, provider, external_id, canonical_url, title, company, location, remote_type nullable, salary_range/currency nullable, language nullable, posted_at nullable, retrieved_at, expires_at nullable, source_payload JSONB only when allowed, normalized_text nullable, duplicate_group_id nullable. Unique (owner_id, provider, external_id) for stable IDs. |
+| discovery_job_link | owner_id, listing_id, job_revision_id; unique owner/listing/revision. Explicit save, preserve attribution. |
+| listing_observation | owner_id, listing_id, kind (repost/duplicate/expired/user_reported_nonresponse), evidence JSONB, observed_at, rule_version. Observations never assert fraud. |
+| listing_preference | owner_id, target_kind (listing/company), normalized_target_key, action (hide/snooze), until_at nullable; unique owner/target. |
+| writing_draft | owner_id, job_revision_id, cv_version_id, match_analysis_id nullable, type, status (draft/approved/rejected), current_revision_id nullable. |
+| writing_revision | owner_id, draft_id, parent_revision_id nullable, revision_number, body, claim_refs JSONB, fact_snapshot_hash, generation_metadata JSONB, created_at; unique draft/revision_number; immutable after creation. |
+| reminder | owner_id, application_id, due_at, status (pending/done/cancelled), completed_at nullable, note, timezone; indexes (owner_id, status, due_at). Snoozing changes due_at; closed application transition cancels pending reminders in same transaction. |
+| action_confirmation | owner_id, actor_client_id, action, payload_hash, expires_at, approved_at nullable, consumed_at nullable; approval and consumption verified server-side in one transaction. |
+| mcp_tool_event | owner_id, client_id, tool_name, request_id, outcome, duration_ms, confirmation_id nullable; no prompts, CV contents or secrets. |
+
+Application status becomes saved/applied/screening/interviewing/offer/accepted/rejected/withdrawn when analytics is enabled; existing events are retained and mapped explicitly. Rejected, withdrawn and accepted are terminal for reminders. Existing application records add an optional source_listing_id. Application event timestamps and submitted_cv_version_id support cohort analytics. Metrics are derived, not stored as AI estimates; materialized views only after measuring query latency.
+
+### Expansion relationships
+
+```mermaid
+erDiagram
+  CANDIDATE ||--o{ SEARCH_PREFERENCE : owns
+  CANDIDATE ||--o{ DISCOVERY_LISTING : views
+  DISCOVERY_LISTING ||--o{ DISCOVERY_JOB_LINK : saved_as
+  JOB_REVISION ||--o{ DISCOVERY_JOB_LINK : preserves
+  DISCOVERY_LISTING ||--o{ LISTING_OBSERVATION : records
+  CANDIDATE ||--o{ LISTING_PREFERENCE : controls
+  JOB_REVISION ||--o{ WRITING_DRAFT : targets
+  CV_VERSION ||--o{ WRITING_DRAFT : supports
+  WRITING_DRAFT ||--o{ WRITING_REVISION : contains
+  APPLICATION ||--o{ REMINDER : schedules
+  CANDIDATE ||--o{ ACTION_CONFIRMATION : authorizes
+  CANDIDATE ||--o{ MCP_TOOL_EVENT : audits
+```
+
+Provider listings can change; saved job revisions must not. Preserve observed changes with timestamps. Delete provider caches according to source terms and owner data per retention policy; do not retain raw provider fields unnecessarily. All migrations and constraints require implementation-level approval.

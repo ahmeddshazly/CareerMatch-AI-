@@ -1,6 +1,6 @@
 # CareerMatch AI — API specification
 
-Version 0.1 | Contract-first draft
+Version 0.2 | Contract-first draft | 19 December 2026
 
 ## 1. Conventions
 
@@ -162,3 +162,60 @@ Never include stack traces, full CV text, provider credentials or private storag
 ## 8. Acceptance and verification
 
 Contract tests must cover valid requests, malformed inputs, ownership, timeout/retry behavior, state transitions and persisted outputs. Mock external model calls in deterministic unit tests; evaluate actual LLM behavior separately against synthetic datasets. Verify that every ID in a response references the exact stored input version.
+
+## 9. Expansion endpoint inventory (post-MVP)
+
+Same base path, owner scope, validation, error model and versioning conventions. The following contracts are proposed, not implemented.
+
+| Phase | Method and path | Purpose |
+|---|---|---|
+| A | POST /writing-drafts | Generate an unapproved draft from job revision and CV version, type, preferences and optional screening question; idempotent |
+| A | GET /writing-drafts/{id} | Read draft and revision history |
+| A | POST /writing-drafts/{id}/revisions | Save a user-edited or regenerated revision; validate evidence |
+| A | POST /writing-drafts/{id}/approve | Approve exact reviewed revision and claim references |
+| A | GET /reminders?status=pending | List due/upcoming reminders |
+| A | POST /applications/{id}/reminders | Create reminder from UTC due_at plus display timezone |
+| A | PATCH /reminders/{id} | Snooze, complete or cancel |
+| B | POST /action-confirmations | Request a short-lived pending confirmation for an allowlisted action and exact payload |
+| B | POST /action-confirmations/{id}/approve | Approve from authenticated, trusted first-party UI |
+| C | GET /search-preferences | Read saved filters |
+| C | POST /search-preferences | Create filters |
+| C | PATCH /search-preferences/{id} | Edit filters |
+| C | POST /discovery/search | Search permitted providers; bounded fan-out; idempotent |
+| C | GET /discovery/listings | Paginated normalized results and filters |
+| C | POST /discovery/listings/{id}/save | Create or reuse owned job revision from external listing; idempotent |
+| D | GET /analytics/funnel | Date-cohort metrics with counts and denominators |
+| D | GET /analytics/cv-comparison | Exact submitted CV-version cohorts and sample sizes |
+| D | GET /discovery/listings/{id}/observations | Timestamped listing observations and source evidence |
+| D | PUT /listing-preferences/{target_kind}/{target_key} | Hide or snooze a listing/company |
+| D | DELETE /listing-preferences/{target_kind}/{target_key} | Remove user preference |
+
+Discovery search accepts filters, provider allowlist and page cursor. Response includes normalized listings, per-provider status (success/partial/failed), fetched_at, next cursor and warnings. Return usable partial results when one source fails; 503 if none is available and no clearly labeled cached data can be served. Salary/date/language may be null. Explicit save is required before calling POST /matches with the resulting job_revision_id.
+
+Writing responses include draft_id, revision_id, body, status, claim_refs and unresolved_questions. Approved exports use only the reviewed revision. Reminders use UTC instants and user's display timezone; no outbound delivery is promised.
+
+Analytics uses applied-at cohort [from,to) in UTC with optional role/source filters, current as-of timestamp, metric_version, distinct application counts and denominators. For response rate, count applications with a recorded screening/interview/offer/accepted/rejected event after applying divided by all applied in cohort. Interview conversion counts applications reaching interviewing, divided by applied. Without recorded events, no assumption of response. Zero denominators are null. Show cohort size and missing historical data. CV comparisons group by actual submitted CV version and are descriptive only. Added stages screening/accepted/withdrawn are explicitly mapped from existing status data; do not invent historical events.
+
+## 10. MCP tool contracts (FR-10)
+
+MCP transport and authentication configuration are design-review items; tools call the same service methods as REST endpoints. Every tool uses strict typed inputs and owner-scoped output. Tools are advertised only if feature is enabled and authorized. No tool may send emails or submit external applications.
+
+| Tool | Scope / behavior |
+|---|---|
+| list_saved_jobs | Read owned job snapshots; pagination |
+| get_candidate_facts | Read selected relevant evidence; minimize sensitive fields |
+| get_ats_analysis | Read persisted ATS analysis by ID |
+| get_match_analysis | Read persisted match and gaps by ID |
+| list_applications | Read application summaries and filter |
+| list_due_reminders | Read due reminders (phase A dependency) |
+| analyze_cv | Generate bounded analysis using existing service; explicit delegated analysis scope and idempotency |
+| match_job | Generate matching analysis from owned snapshots; explicit delegated analysis scope and idempotency |
+| propose_tailoring | Create unapproved proposal; delegated draft scope and idempotency |
+| draft_application_message | Create unapproved writing draft; delegated draft scope and idempotency |
+| request_action_confirmation | Request pending confirmation for allowlisted action and payload |
+| save_discovered_job | Phase C only; consume valid confirmation |
+| update_application_status | Consume valid confirmation; append event atomically |
+| search_jobs | Saved jobs in phase B; external discovery only after phase C is enabled and permitted |
+| get_application_analytics | Phase D only; read metric summaries |
+
+For mutations, the confirmation token is tied to identity, client, action and canonical payload hash; expiry, mismatching payload or replay is rejected. Approval is obtained outside the agent through the trusted UI. Scope checks precede any execution; confirmed mutation is idempotent and audit-logged. No raw bearer tokens in tool results. Tool errors expose stable codes, not confidential internal state.

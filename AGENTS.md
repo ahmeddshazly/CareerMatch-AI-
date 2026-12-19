@@ -2,7 +2,7 @@
 
 ## Project intent
 
-CareerMatch AI is a production-oriented career management platform. It must help users evaluate and improve CVs without inventing employment, achievements, skills or metrics. Read docs/SRS.md (if imported), docs/Roadmap.md, docs/Architecture.md, docs/Architecture_Diagrams.md, docs/Database_Design.md, docs/API_Specification.md and docs/AI_Evaluation.md before changing relevant functionality. If they conflict, surface the conflict and request a decision.
+CareerMatch AI is a production-oriented career management platform. It must help users evaluate and improve CVs without inventing employment, achievements, skills or metrics. Read docs/SRS.md, docs/Roadmap.md, docs/Architecture.md, docs/Architecture_Diagrams.md, docs/Database_Design.md, docs/API_Specification.md, docs/AI_Evaluation.md, and docs/adr/ before changing relevant functionality. If they conflict, surface the conflict and request a decision.
 
 ## Workflow
 
@@ -40,4 +40,14 @@ Acceptance criteria pass; relevant tests/lint/type checks pass; no known blockin
 
 ## First task
 
-Inspect the repository and documentation; propose a Sprint 1 backlog and smallest vertical slice. Before coding, list unresolved decisions and assumptions. Do not scaffold extra modules or implement all seven features at once.
+Inspect the repository and documentation; propose a Sprint 1 backlog and smallest vertical slice. Before coding, list unresolved decisions and assumptions. Do not scaffold extra modules or implement all features at once.
+
+## Post-MVP expansion guardrails
+
+- Follow Roadmap.md's dependency order. Do not start discovery, writing, reminders, MCP or analytics while the current core milestone remains incomplete unless explicitly directed.
+- Verify provider access, terms, rate limits and data retention before enabling a job connector. No unauthorized scraping or arbitrary URL-fetch tool.
+- Reuse the existing matching, facts, CV version and application services. MCP is a transport adapter, not a second backend or a privileged database client.
+- Expose only enabled, scope-authorized tools. Treat output and tool inputs as untrusted. For user-visible writes, require a trusted UI confirmation tied to exact action and payload, with expiry and one-time consumption. Do not send messages or submit job applications automatically.
+- Treat listing quality signals as evidence-based observations, not proof of fraud. Keep hide/snooze decisions reversible.
+- Derive analytics from recorded events and submitted CV versions. Document denominators, sample size and missing data. Never invent outcomes.
+- Update requirements, API, database, diagrams, evaluation cases and ADRs together when a contract changes.

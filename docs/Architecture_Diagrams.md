@@ -1,6 +1,6 @@
 # CareerMatch AI — Architecture diagrams
 
-Version 0.1 | Proposed baseline
+Version 0.2 | Proposed expansion | 19 December 2026
 
 These diagrams show the intended design. Boxes are logical components, not individually deployed microservices.
 
@@ -95,7 +95,7 @@ sequenceDiagram
   API->>DB: Persist result and scoring rule version
   API-->>UI: 201 succeeded analysis
   UI-->>User: Score, deductions and recommended changes
-  Note over API,DB: On timeout, mark the analysis as failed and allow explicit retry
+  Note over API,DB: On timeout, mark failed and allow explicit retry
 ```
 
 ## 5. Job matching and confirmation
@@ -156,4 +156,80 @@ flowchart LR
   W -->|Persist result| DB
   F[Frontend] -->|Poll status| A
   W -->|Retry transient failure| Q
+```
+
+## 8. Job discovery and matching (post-MVP)
+
+```mermaid
+sequenceDiagram
+  actor User
+  participant UI as Next.js
+  participant API as FastAPI
+  participant D as Discovery module
+  participant P as Approved providers
+  participant DB as PostgreSQL
+  User->>UI: Search with preferences
+  UI->>API: POST /discovery/search
+  API->>D: Search within request budget
+  D->>P: Request authorized listings
+  P-->>D: Listings or provider-specific error
+  D->>D: Normalize and group likely duplicates
+  D->>DB: Store allowed listings and source metadata
+  D-->>API: Results and provider statuses
+  API-->>UI: Listings with freshness and warnings
+  User->>UI: Save listing
+  UI->>API: POST /discovery/listings/id/save
+  API->>DB: Save immutable job revision
+  API-->>UI: Job revision ID
+  UI->>API: POST /matches
+  API->>DB: Store existing evidence-based match
+  API-->>UI: Score and gaps
+```
+
+## 9. MCP authorization and confirmation (post-MVP)
+
+```mermaid
+sequenceDiagram
+  actor User
+  participant C as MCP client
+  participant M as MCP adapter
+  participant S as Domain services
+  participant UI as Trusted web UI
+  participant DB as PostgreSQL
+  C->>M: Authenticated tool request
+  M->>M: Verify identity and scope
+  alt Read or explicitly delegated draft operation
+    M->>S: Invoke owner-scoped service
+    S->>DB: Read data or persist unapproved draft
+    S-->>M: Validated result
+    M-->>C: Result
+  else User-visible mutation
+    M->>S: Request confirmation for exact action
+    S->>DB: Save expiring pending confirmation
+    M-->>C: Confirmation required
+    User->>UI: Review and approve exact action
+    UI->>S: Approve with trusted session
+    S->>DB: Record approval
+    C->>M: Execute with confirmation ID
+    M->>S: Verify payload and authorization
+    S->>DB: Consume confirmation and write in transaction
+    S-->>M: Result and audit reference
+    M-->>C: Confirmed result
+  end
+```
+
+## 10. Application intelligence (post-MVP)
+
+```mermaid
+flowchart LR
+  A[Application tracker] --> E[(Status events)]
+  A --> V[(Submitted CV references)]
+  A --> R[(Reminders)]
+  E --> M[Deterministic analytics]
+  V --> M
+  R --> D[User dashboard]
+  M --> D
+  L[Provider observations] --> Q[Listing quality signals]
+  Q --> D
+  D --> H[User hide or snooze controls]
 ```

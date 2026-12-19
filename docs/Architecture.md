@@ -1,10 +1,10 @@
 # CareerMatch AI — System Architecture
 
-Version 0.1 | Proposed baseline | 17 December 2026
+Version 0.2 | Proposed expansion | 19 December 2026
 
 ## 1. Purpose
 
-CareerMatch AI helps job seekers evaluate CV parseability, compare evidence against job requirements, confirm missing qualifications, tailor CVs truthfully and track applications. This document complements the existing SRS. The first release is an analyzer and matcher, not an all-in-one autonomous job application agent.
+CareerMatch AI helps job seekers evaluate CV parseability, compare evidence against job requirements, confirm missing qualifications, tailor CVs truthfully and track applications. This document complements the existing SRS. The first vertical slice is an analyzer and matcher; the initial MVP adds truthful tailoring and tracking. Post-MVP, CareerMatch AI expands into a job-search workspace, not an autonomous job submission agent.
 
 ## 2. Architectural decisions
 
@@ -36,6 +36,11 @@ Backend modules own their domain operations, models and service interfaces. Shar
 | knowledge | Candidate facts, provenance, confirmation, correction | FR-04 |
 | tailoring | Proposed revisions; human approval; export | FR-03 |
 | applications | Pipeline status and history, submitted CV snapshot | FR-05 |
+| discovery (later) | Authorized job-provider adapters, normalization, deduplication and user preferences | FR-07 |
+| writing (later) | Evidence-backed application drafts and review | FR-08 |
+| applications (extension) | Follow-up reminders and user-controlled status transitions | FR-09 |
+| mcp (later, transport adapter) | Scoped MCP tools over existing application services | FR-10 |
+| analytics (later) | Deterministic funnel metrics and listing-quality observations | FR-11 |
 | platform | DB sessions, storage adapters, provider clients, logging and telemetry | NFRs |
 
 ## 4. Recommended source layout
@@ -121,3 +126,17 @@ Scale stateless API instances independently if load requires it. Move slow tasks
 Provisional: 10 MiB upload cap, English-only initial release, one CV template, local storage adapter for development, managed hosting details. Recommended retention: explicit user deletion and a documented configurable period; exact period and regulatory review are pending. p95 latency and cost objectives are targets, not observed performance.
 
 See Architecture_Diagrams.md, Database_Design.md, API_Specification.md, AI_Evaluation.md and adr/001-initial-architecture.md.
+
+## 11. Expansion architecture (post-MVP)
+
+- **Discovery:** a provider interface accepts normalized search filters and returns listing DTOs. Adapters handle credentials, pagination, rate limits and provider-specific errors. Candidate providers: Adzuna, OpenWeb Ninja and Agentur für Arbeit; confirm actual access, allowed uses, freshness and costs before implementation. Search fan-out has bounded concurrency, independent timeouts and partial results. The jobs module converts explicitly saved listings into immutable revisions; matching reuses FR-02 rather than creating a second scoring system.
+- **Writing:** pass only relevant confirmed candidate evidence and target job snapshots to the LLM adapter. Validate claim references before exposing an editable draft. Approval saves a separate immutable revision; no automatic sending.
+- **Reminders:** store due dates and status in PostgreSQL. Initial in-app due list is derived from persisted state, so no worker is required. Add scheduled delivery only through a separately approved durable mechanism if external notifications are later needed.
+- **MCP:** a transport adapter invokes the same domain services as FastAPI; no direct access to database rows, raw credentials or file paths. Each request carries verified user identity and scoped permission. Read-only operations are the default. Draft generation and analysis require explicit delegated permission and idempotency; user-visible mutations use server-side, single-use, short-lived confirmation bound to actor, action and exact payload. Confirmation is collected in trusted first-party UI, not from an LLM stating that the user approved. Do not expose a generic SQL, shell or arbitrary HTTP tool. Transport, client compatibility and authentication protocol details need review before implementation.
+- **Analytics:** query application history and exact submitted versions with deterministic metric definitions; compute in SQL initially. Listing-quality signals record observed events and evidence, not definitive accusations. Muting is user-owned and reversible.
+
+Keep these as modules in the modular monolith; initially extend the existing deployment and database. Add a dedicated MCP process, job worker, cache or vector search only after justified by measured demand or concrete deployment constraints. Use [ADR-002](adr/002-job-search-workspace.md) for the approved scope direction and pending implementation decisions.
+
+## 12. Expanded data boundaries and failure handling
+
+External job content is untrusted. Do not follow instructions embedded in listings or fetch arbitrary URLs. Allowlist approved provider endpoints, sanitize display content, cap pagination and token consumption, and cache only data permitted by each provider. Retain the original attribution/source links. Keep candidate records and private user preferences owner-scoped. The model cannot confirm facts, perform status changes, send email or submit applications autonomously. Expired confirmations fail closed. Record sanitized tool calls, provider response/timeout rates, deduplication quality, draft claim validity and user-visible analytics definitions.

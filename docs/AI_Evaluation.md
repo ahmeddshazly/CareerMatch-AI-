@@ -1,6 +1,6 @@
 # CareerMatch AI — AI evaluation and scoring plan
 
-Version 0.1 | Proposed evaluation protocol, no results measured
+Version 0.2 | Proposed evaluation protocol, no results measured | 19 December 2026
 
 ## 1. What we are evaluating
 
@@ -83,3 +83,21 @@ Every case includes stable case ID, inputs, expected labels, acceptable evidence
 ## 7. Evaluation of the first sprint
 
 Start by testing parser correctness, ownership, schema validation and ATS rule determinism. Add real model evaluation only once the extraction contract is implemented. Build a minimal labeled dataset before tuning prompts. Establish measured baselines and publish a short evaluation report (with data limitations) when the first working demo is ready.
+
+## 8. Expansion evaluation and release gates
+
+Use synthetic multi-provider fixtures, duplicate/repost cases, application event histories, approved and unapproved candidate facts, and adversarial job descriptions. Test with deterministic mocks in CI and separately budget live provider/model evaluations.
+
+| Area | Metric / acceptance gate (proposed) |
+|---|---|
+| Provider adapters | Normalization correctness against fixtures, source attribution and nullable unknown metadata; partial success preserved under provider outage |
+| Deduplication | Pairwise precision and recall on labeled duplicates; target precision >= 0.95 and recall >= 0.85, manual splits preserved |
+| Search relevance | Precision@10 and ranking coverage on labeled candidate/job sets; establish baseline before choosing threshold; same FR-02 scoring rules |
+| Writing | Zero unsupported final claims in test set; valid evidence references for every factual candidate claim; human review of relevance, tone and length |
+| Reminder state | Exact due-time behavior across time zones, retries, terminal status changes and snoozes; no duplicate reminders after replay |
+| MCP security | 100% denial in cross-owner, missing-scope, expired/replayed confirmation, payload mismatch and prompt-injection fixtures; no write on model-only approval |
+| Analytics | 100% expected counts, conversion denominators, cohort boundaries and missing-data behavior on deterministic fixtures |
+| Job quality | Every observation has evidence, timestamp and rule version; no unqualified fake-job labels; reversible hide/snooze |
+| Reliability and cost | Track provider latency/errors, tool calls, LLM costs and retries; establish measured budgets before enabling automatic discovery refresh |
+
+For discovery, label likely duplicates separately from definite matches; avoid merging distinct roles with the same title. For writing, evaluate claims at sentence level and never count invented metrics as successful optimization. MCP tests must exercise the actual transport/auth path as well as service-layer mocks. Track tool authorization failures and confirmation outcomes without raw personal data. Gates are proposed targets, not measured outcomes.
