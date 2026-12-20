@@ -80,9 +80,11 @@ Every case includes stable case ID, inputs, expected labels, acceptable evidence
 6. Add newly discovered failure cases to the regression set, with synthetic reproduction.
 7. Monitor production latency/error/cost distributions after release without exposing PII.
 
-## 7. Evaluation of the first sprint
+## 7. Evaluation by implementation sprint
 
-Start by testing parser correctness, ownership, schema validation and ATS rule determinism. Add real model evaluation only once the extraction contract is implemented. Build a minimal labeled dataset before tuning prompts. Establish measured baselines and publish a short evaluation report (with data limitations) when the first working demo is ready.
+Sprint 1 is foundation-only: test configuration validation, health response schemas and failure handling, PostgreSQL connectivity and transactions, migrations, frontend status behavior and CI. No parser, ownership, scoring or live model evaluation is implemented yet. Passing infrastructure tests is not evidence of AI quality or satisfaction of business requirements. See Sprint_1.md for measurable foundation acceptance criteria.
+
+Sprint 2 adds parser correctness, malformed-document handling, immutable version constraints and ownership tests. Sprint 3 adds structured extraction schema validation, evidence validation and ATS rule determinism. Add real model evaluation only once the extraction contract is implemented, build a minimal labeled dataset before tuning prompts, and publish measured baselines with limitations for the analyzer demo. Sprint 4 adds matching evaluation; later sprints add facts and tailoring evaluation with their features. All proposed metrics, datasets and release gates in this document remain required for the corresponding features.
 
 ## 8. Expansion evaluation and release gates
 

@@ -1,0 +1,11 @@
+# Use with a separate project name and ports; never point integration tests at dev data.
+services:
+  db:
+    environment:
+      POSTGRES_DB: careermatch_test
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d careermatch_test"]
+  backend:
+    environment:
+      APP_ENV: test
+      DB_NAME: careermatch_test

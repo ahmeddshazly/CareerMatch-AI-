@@ -15,6 +15,7 @@ For expensive creation endpoints, Idempotency-Key is required. Reuse returns the
 | Priority | Method and path | Purpose |
 |---|---|---|
 | P0 | GET /health | Readiness status (no internal details). |
+| P0 | GET /health/live | Liveness independent of PostgreSQL. |
 | P0 | GET /me | Verified candidate profile. |
 | P0 | POST /cvs | Multipart upload; creates CV and immutable version. |
 | P0 | GET /cvs | List owned CVs. |
@@ -42,6 +43,10 @@ For expensive creation endpoints, Idempotency-Key is required. Reuse returns the
 | P4 | GET /applications/{id}/events | Status history. |
 
 Identity registration, login and password-reset flows use managed Supabase Auth; these are not duplicate API endpoints. Implement user deletion/export before real public use.
+
+### Sprint 1 operational contract
+
+Only `GET /api/v1/health` and `GET /api/v1/health/live` are implemented in Sprint 1. Both are public and return HTTP 200 with `{"status":"ok"}` on success. Liveness does not query the database. Readiness runs a bounded `SELECT 1`; database failure or timeout returns HTTP 503 with `{"error":{"code":"DATABASE_UNAVAILABLE","message":"Service temporarily unavailable. Please retry.","request_id":"<server-generated UUID>","retryable":true}}`. Responses include `X-Request-ID` and `Cache-Control: no-store`. Neither endpoint exposes connection details or exception messages. Readiness confirms connectivity, not migration currency; migration checks are separate release steps. All business endpoint contracts remain planned for subsequent sprints.
 
 ## 3. Upload contract
 

@@ -1,0 +1,131 @@
+name: Foundation checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: foundation-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  backend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:17.12-bookworm
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_DB: careermatch_test
+          POSTGRES_PASSWORD: ci-disposable-admin
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d careermatch_test"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      APP_ENV: test
+      DB_HOST: 127.0.0.1
+      DB_PORT: "5432"
+      DB_NAME: careermatch_test
+      DB_USER: careermatch
+      DB_PASSWORD: ci-disposable-app
+      TEST_DB_NAME: careermatch_test
+      TEST_DB_PASSWORD: ci-disposable-app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: uv sync --locked
+      - name: Bootstrap isolated database
+        run: docker exec -i -e APP_DB_PASSWORD="$DB_PASSWORD" "$POSTGRES_CONTAINER" sh -s < ../infra/postgres/init-app.sh
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy app
+      - run: uv run python -m pytest tests/unit -q
+      - run: uv run alembic upgrade head
+      - run: uv run python -m pytest tests/integration -q
+
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      POSTGRES_PASSWORD: ci-disposable-admin
+      APP_DB_PASSWORD: ci-disposable-app
+      NEXT_TELEMETRY_DISABLED: "1"
+      E2E_EXTERNAL_API: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: docker compose config --quiet
+      - run: docker compose up --build --wait --wait-timeout 120
+      - name: Verify container user and migrations
+        run: |
+          test "$(docker compose exec -T backend id -u)" != "0"
+          docker compose exec -T backend alembic upgrade head
+          docker compose exec -T backend alembic check
+      - name: Verify database outage and recovery
+        run: |
+          docker compose stop db
+          python3 scripts/check_health.py --unavailable
+          docker compose rm --force db
+          docker compose up -d --wait --wait-timeout 60 db
+          python3 scripts/check_health.py
+          docker compose exec -T backend python -c 'from app.core.config import load_settings; from app.db.session import create_db_engine; from sqlalchemy import text; engine = create_db_engine(load_settings()); connection = engine.connect(); assert connection.scalar(text("SELECT version_num FROM careermatch.alembic_version")) == "0001_foundation"; connection.close(); engine.dispose()'
+      - run: npm ci
+        working-directory: frontend
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend
+      - run: npm run test:e2e
+        working-directory: frontend
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: foundation-browser-failure
+          path: frontend/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Remove disposable CI containers and volumes
+        if: always()
+        run: docker compose down --volumes

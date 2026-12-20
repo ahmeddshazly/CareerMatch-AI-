@@ -73,9 +73,11 @@ Start with owner_id on user-owned tables, (owner_id, created_at), CV/job revisio
 
 ## 6. Sprint 1 database scope
 
-Implement candidate, cv, cv_version, and ats_analysis only, with minimal columns required for upload, parsing and status. Add jobs, job_revision, requirement, match_analysis and match_item when job matching begins. Add the remaining tables through reviewed Alembic migrations rather than building unused schema now.
+Sprint 1 establishes PostgreSQL, a private application schema and non-superuser role, SQLAlchemy engine/session infrastructure, and Alembic with an empty baseline revision. The only persisted table is Alembic's version table. No business models, synthetic CV seeds or business tables are created in this sprint. Schema/role bootstrap is local infrastructure; migrations are explicit commands, not API startup side effects. See ADR-003 and Sprint_1.md.
 
-Use PostgreSQL integration tests (not only SQLite) for constraints, ownership and transaction behavior. Seed only synthetic CVs.
+Sprint 2 introduces candidate, cv and cv_version for authenticated upload and parsing. Sprint 3 introduces ats_analysis with structured extraction and scoring. Sprint 4 introduces jobs, job_revision, requirement, match_analysis and match_item for matching. Subsequent sprints add the remaining tables with their features through reviewed Alembic migrations. All logical table definitions and functional acceptance criteria above remain in force.
+
+Sprint 1 uses real PostgreSQL integration tests for connectivity, session/transaction behavior, role boundaries and migration upgrade/downgrade. Add constraint and ownership tests when owner-scoped tables are introduced. Seed only synthetic CVs in the relevant feature sprints.
 
 ## 7. Open decisions
 

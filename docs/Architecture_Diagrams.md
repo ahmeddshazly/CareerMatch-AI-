@@ -4,6 +4,16 @@ Version 0.2 | Proposed expansion | 19 December 2026
 
 These diagrams show the intended design. Boxes are logical components, not individually deployed microservices.
 
+Sprint 1 implements only the following foundation path. The product diagrams below remain the target design for subsequent sprints.
+
+```mermaid
+flowchart LR
+  B[Browser status page] --> F[Local Next.js frontend]
+  B -->|Readiness request| A[FastAPI in Compose]
+  A -->|SELECT 1 via SQLAlchemy| DB[(PostgreSQL in Compose)]
+  CI[GitHub Actions] --> T[Lint types tests migrations and smoke checks]
+```
+
 ## 1. System context
 
 ```mermaid

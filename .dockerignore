@@ -1,0 +1,13 @@
+**
+!backend/
+!backend/pyproject.toml
+!backend/uv.lock
+!backend/.python-version
+!backend/alembic.ini
+!backend/app/
+!backend/app/**
+!backend/migrations/
+!backend/migrations/**
+**/__pycache__/
+**/*.pyc
+**/.env*

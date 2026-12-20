@@ -4,7 +4,7 @@ Version 0.2 | Proposed expansion | 19 December 2026
 
 ## 1. Purpose
 
-CareerMatch AI helps job seekers evaluate CV parseability, compare evidence against job requirements, confirm missing qualifications, tailor CVs truthfully and track applications. This document complements the existing SRS. The first vertical slice is an analyzer and matcher; the initial MVP adds truthful tailoring and tracking. Post-MVP, CareerMatch AI expands into a job-search workspace, not an autonomous job submission agent.
+CareerMatch AI helps job seekers evaluate CV parseability, compare evidence against job requirements, confirm missing qualifications, tailor CVs truthfully and track applications. This document complements the existing SRS. Sprint 1 establishes browser-to-API-to-database health and development infrastructure only. Subsequent product slices add upload/parsing, analysis and matching; the initial MVP adds truthful tailoring and tracking. Post-MVP, CareerMatch AI expands into a job-search workspace, not an autonomous job submission agent.
 
 ## 2. Architectural decisions
 
@@ -82,6 +82,8 @@ careermatch-ai/
 ```
 
 Within a module, add router, schemas, service and repository files when the module needs them. Avoid layers with no purpose.
+
+This is the target product layout. Sprint 1 creates only frontend `app/`, `components/`, `lib/`, `tests/` and backend `app/main.py`, `app/api/`, `app/core/`, `app/db/`, `migrations/`, `tests/`, plus delivery configuration. Business modules, integrations and evals are added with their roadmap increments. See [ADR-003](adr/003-project-foundation.md) and [Sprint_1.md](Sprint_1.md).
 
 ## 5. Runtime behavior
 
